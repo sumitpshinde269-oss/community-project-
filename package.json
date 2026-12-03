@@ -1,0 +1,23 @@
+{
+  "name": "anganwadi-poshan-portal",
+  "version": "1.0.0",
+  "description": "Diet & Nutrition Web Portal for Anganwadi Children - Poshan Abhiyaan",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "anganwadi",
+    "poshan",
+    "nutrition",
+    "who-growth-standards",
+    "child-health",
+    "millet-diet"
+  ],
+  "author": "Poshan Abhiyaan Digital Cell",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,12 @@
+/* Print page setup only; all UI styling uses Tailwind CSS utility classes exclusively */
+@media print {
+  @page {
+    margin: 14mm;
+    size: A4 portrait;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+}

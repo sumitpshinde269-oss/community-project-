@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poshan Tracker — Anganwadi Statistics &amp; Nutrition Dashboard</title>
+
+  <!-- Inter Font (Clean system-ui fallback, no display fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS Utility Framework -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Print rules only -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body class="bg-[#F5F6FA] text-[#111827] font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Print-only Header Banner -->
+  <div class="hidden print:block text-center border-b border-[#111827] pb-3 mb-4">
+    <h2 class="text-lg font-bold text-[#111827]">GOVERNMENT OF MAHARASHTRA | ICDS POSHAN ABHIYAAN</h2>
+    <h3 class="text-sm font-semibold text-[#374151] mt-0.5">DAILY KITCHEN INDENT &amp; SUPPLEMENTARY NUTRITION ALLOCATION</h3>
+    <p class="text-xs text-[#6B7280] mt-1">Anganwadi Center #104 (Subhash Nagar, Nagpur Rural) | Date: <span id="print-date"></span></p>
+  </div>
+
+  <!-- Minimal Government Dashboard Header -->
+  <header class="bg-white border-b border-[#E5E7EB] print:hidden">
+    <!-- Top Institutional Meta Strip -->
+    <div class="border-b border-[#F3F4F6] px-4 sm:px-6 lg:px-8 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6B7280]">
+        <span class="font-medium tracking-[0.2px]" data-i18n="gov_banner">Ministry of Women &amp; Child Development &bull; POSHAN Abhiyaan</span>
+        <div class="flex items-center gap-4 tabular-nums">
+          <span data-i18n="center_label">Center #104 &bull; Nagpur Rural</span>
+          <span class="hidden sm:inline" data-i18n="worker_label">Worker: Sunita Devi</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Title & Primary Solid Actions -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded bg-[#1D4ED8] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-[#111827] tracking-tight" data-i18n="app_title">Anganwadi Poshan Portal</h1>
+          <p class="text-xs text-[#6B7280]" data-i18n="app_subtitle">WHO Weight-for-Age Monitoring &amp; Nutrition Statistics</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Language Toggle -->
+        <div class="inline-flex bg-[#F3F4F6] p-1 rounded" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" onclick="setLanguage('en')"
+            class="min-h-[36px] px-3 rounded text-xs font-semibold border-0 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            aria-pressed="true">EN</button>
+          <button id="btn-lang-hi" type="button" onclick="setLanguage('hi')"
+            class="min-h-[36px] px-3 rounded text-xs font-semibold border-0 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+            aria-pressed="false">हिन्दी</button>
+        </div>
+
+        <!-- Solid Reset Data Button (no borders/shadows) -->
+        <button id="btn-reset-demo" type="button"
+          class="min-h-[44px] px-4 rounded bg-[#E5E7EB] hover:bg-[#D1D5DB] text-[#111827] text-sm font-semibold border-0 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+          <span data-i18n="btn_reset">Reset Data</span>
+        </button>
+
+        <!-- Solid Add Child Button (no borders/shadows) -->
+        <button id="btn-open-add-modal" type="button"
+          class="min-h-[44px] px-4 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold border-0 inline-flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          <span data-i18n="btn_add_child">Add Child</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Minimal Underline Tab Bar (Zero Emojis, Underline Active State Only) -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-[#F3F4F6]" aria-label="Primary navigation">
+      <div class="flex items-center gap-6 overflow-x-auto" role="tablist">
+        <button type="button" data-tab="staff-view" role="tab" aria-selected="true"
+          class="nav-tab-btn min-h-[44px] shrink-0 inline-flex items-center gap-2 py-3 text-sm font-semibold border-b-2 border-[#1D4ED8] text-[#111827] focus:outline-none">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+          </svg>
+          <span data-i18n="nav_staff">Staff Dashboard</span>
+          <span id="tab-count-children" class="px-2 py-0.5 rounded bg-[#F3F4F6] text-[#111827] text-xs font-semibold tabular-nums">4</span>
+        </button>
+
+        <button type="button" data-tab="kitchen-view" role="tab" aria-selected="false"
+          class="nav-tab-btn min-h-[44px] shrink-0 inline-flex items-center gap-2 py-3 text-sm font-medium border-b-2 border-transparent text-[#6B7280] hover:text-[#111827] focus:outline-none">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>
+          </svg>
+          <span data-i18n="nav_kitchen">Smart Meal Planner</span>
+        </button>
+
+        <button type="button" data-tab="parent-view" role="tab" aria-selected="false"
+          class="nav-tab-btn min-h-[44px] shrink-0 inline-flex items-center gap-2 py-3 text-sm font-medium border-b-2 border-transparent text-[#6B7280] hover:text-[#111827] focus:outline-none">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z"/>
+          </svg>
+          <span data-i18n="nav_parent">Parent Guidance Hub</span>
+        </button>
+
+        <button type="button" data-tab="supervisor-view" role="tab" aria-selected="false"
+          class="nav-tab-btn min-h-[44px] shrink-0 inline-flex items-center gap-2 py-3 text-sm font-medium border-b-2 border-transparent text-[#6B7280] hover:text-[#111827] focus:outline-none">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z"/>
+          </svg>
+          <span data-i18n="nav_supervisor">District Report</span>
+          <span id="tab-badge-red" class="px-2 py-0.5 rounded bg-[#FEE2E2] text-[#991B1B] text-[11px] font-semibold uppercase tracking-[0.5px] tabular-nums">1 SAM</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ========================================================================= -->
+    <!-- MODULE A: STAFF DASHBOARD                                                 -->
+    <!-- ========================================================================= -->
+    <section id="staff-view" class="tab-view block space-y-6 print:hidden" aria-label="Staff Dashboard">
+
+      <!-- Exact-Dimension Loading Skeleton for 4 KPI Cards (Shown while loading) -->
+      <div id="staff-kpi-skeleton" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#E5E7EB] rounded p-5 h-[132px] flex flex-col justify-between animate-pulse">
+          <div class="h-3 w-24 bg-[#E5E7EB] rounded"></div>
+          <div class="h-12 w-16 bg-[#E5E7EB] rounded"></div>
+          <div class="h-3 w-20 bg-[#F3F4F6] rounded"></div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#E5E7EB] rounded p-5 h-[132px] flex flex-col justify-between animate-pulse">
+          <div class="h-3 w-24 bg-[#E5E7EB] rounded"></div>
+          <div class="h-12 w-16 bg-[#E5E7EB] rounded"></div>
+          <div class="h-3 w-20 bg-[#F3F4F6] rounded"></div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#E5E7EB] rounded p-5 h-[132px] flex flex-col justify-between animate-pulse">
+          <div class="h-3 w-24 bg-[#E5E7EB] rounded"></div>
+          <div class="h-12 w-16 bg-[#E5E7EB] rounded"></div>
+          <div class="h-3 w-20 bg-[#F3F4F6] rounded"></div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#E5E7EB] rounded p-5 h-[132px] flex flex-col justify-between animate-pulse">
+          <div class="h-3 w-24 bg-[#E5E7EB] rounded"></div>
+          <div class="h-12 w-16 bg-[#E5E7EB] rounded"></div>
+          <div class="h-3 w-20 bg-[#F3F4F6] rounded"></div>
+        </div>
+      </div>
+
+      <!-- 4-Column Primary Metric Grid (2x2 on mobile, pure white flat cards) -->
+      <div id="staff-kpi-grid" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Registered -->
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#3B82F6] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kpi_registered">REGISTERED</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="dash-total-count">4</div>
+          <span class="text-[12px] text-[#6B7280] tabular-nums" data-i18n="kpi_age_range">Ages 12–60 months</span>
+        </div>
+
+        <!-- Normal -->
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#16A34A] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kpi_normal">NORMAL</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="dash-green-count">2</span>
+            <span class="text-sm font-bold tabular-nums text-[#16A34A]" id="dash-green-pct">50%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]" data-i18n="kpi_normal_sub">Optimal growth</span>
+        </div>
+
+        <!-- MAM -->
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#EAB308] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kpi_mam">MAM (MODERATE)</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="dash-yellow-count">1</span>
+            <span class="text-sm font-bold tabular-nums text-[#CA8A04]" id="dash-yellow-pct">25%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]" data-i18n="kpi_mam_sub">Extra energy snack</span>
+        </div>
+
+        <!-- SAM -->
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#DC2626] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kpi_sam">SAM (SEVERE)</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="dash-red-count">1</span>
+            <span class="text-sm font-bold tabular-nums text-[#DC2626]" id="dash-red-pct">25%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]" data-i18n="kpi_sam_sub">PHC referral required</span>
+        </div>
+      </div>
+
+      <!-- Minimal Search & Filter Bar -->
+      <div class="bg-white border border-[#E5E7EB] rounded p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label for="registry-search" class="sr-only">Search children</label>
+            <input type="text" id="registry-search"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] bg-white text-sm text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+              placeholder="Search name, ID, or mother...">
+          </div>
+          <div>
+            <label for="registry-filter-status" class="sr-only">Filter status</label>
+            <select id="registry-filter-status"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] bg-white text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+              <option value="all" data-i18n="filter_all_status">All Growth Categories</option>
+              <option value="green" data-i18n="filter_green">Normal</option>
+              <option value="yellow" data-i18n="filter_yellow">Moderate (MAM)</option>
+              <option value="red" data-i18n="filter_red">Severe (SAM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="registry-filter-gender" class="sr-only">Filter gender</label>
+            <select id="registry-filter-gender"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] bg-white text-sm text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+              <option value="all" data-i18n="filter_all_gender">All Genders</option>
+              <option value="Boy" data-i18n="filter_boy">Boys</option>
+              <option value="Girl" data-i18n="filter_girl">Girls</option>
+            </select>
+          </div>
+          <div class="flex justify-end">
+            <button id="btn-refresh-data" type="button"
+              class="w-full min-h-[44px] px-4 rounded bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111827] text-sm font-semibold border-0 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+              <span data-i18n="btn_refresh">Refresh Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Child Registry & WHO Growth Table Card (Horizontally scrollable on <768px) -->
+      <div class="bg-white border border-[#E5E7EB] rounded overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="table_title">
+              CHILD ANTHROPOMETRIC REGISTRY &amp; WHO GROWTH ASSESSMENT
+            </h2>
+          </div>
+          <span id="cards-showing-count" class="text-[12px] font-medium text-[#6B7280] tabular-nums">4 records</span>
+        </div>
+
+        <!-- Exact-Dimension Skeleton for Table Card -->
+        <div id="staff-table-skeleton" class="p-5 space-y-3 animate-pulse">
+          <div class="h-8 bg-[#FAFAFA] rounded w-full"></div>
+          <div class="h-14 bg-white rounded w-full"></div>
+          <div class="h-14 bg-[#FAFAFA] rounded w-full"></div>
+          <div class="h-14 bg-white rounded w-full"></div>
+          <div class="h-14 bg-[#FAFAFA] rounded w-full"></div>
+        </div>
+
+        <!-- Borderless Alternating Table inside Scrollable Card Wrapper -->
+        <div id="staff-table-wrapper" class="hidden w-full overflow-x-auto">
+          <table class="w-full min-w-[820px] border-collapse text-left">
+            <thead>
+              <tr class="bg-[#FAFAFA] text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]">
+                <th class="py-3.5 px-4 border-0">ID</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_child">CHILD / GUARDIAN</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_age">AGE / GENDER</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_metrics">WEIGHT / HEIGHT / BMI</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_who">WHO CUTOFFS (-3SD / -2SD / MED)</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_zscore">Z-SCORE</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_status">STATUS</th>
+                <th class="py-3.5 px-4 border-0" data-i18n="col_action">PRESCRIPTION</th>
+                <th class="py-3.5 px-4 border-0 text-right" data-i18n="col_manage">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="registry-table-body" class="text-sm text-[#111827] tabular-nums">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- MODULE B: SMART MEAL PLANNER (KITCHEN RATION TABLE)                       -->
+    <!-- ========================================================================= -->
+    <section id="kitchen-view" class="tab-view hidden space-y-6" aria-label="Smart Meal Planner">
+
+      <!-- 4-Column Headcount Metric Grid (2x2 on mobile) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 print:hidden">
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#3B82F6] rounded p-5 h-[124px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kitchen_n">TOTAL HEADCOUNT (N)</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="kitchen-count-n">4</div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#EAB308] rounded p-5 h-[124px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kitchen_y">MAM CHILDREN (Y)</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="kitchen-count-y">1</div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#DC2626] rounded p-5 h-[124px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kitchen_r">SAM CHILDREN (R)</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="kitchen-count-r">1</div>
+        </div>
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#16A34A] rounded p-5 h-[124px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kitchen_extra">EXTRA ELIGIBLE (Y+R)</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="kitchen-count-extra">2</div>
+        </div>
+      </div>
+
+      <!-- Controls & Total Kitchen Quantity Bar -->
+      <div class="bg-white border border-[#E5E7EB] rounded p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+        <div class="space-y-1">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="kitchen_sticky_title">TOTAL KITCHEN QUANTITY</span>
+          <div class="flex items-baseline gap-3 tabular-nums">
+            <span class="text-2xl font-bold text-[#111827]" id="kitchen-total-dry">710g</span>
+            <span class="text-sm font-bold text-[#6B7280]" id="kitchen-total-oil">+ 35ml Oil</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" id="btn-menu-mode-toggle" role="switch" aria-checked="true"
+            class="min-h-[44px] px-4 rounded bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111827] text-sm font-semibold border-0 transition-colors">
+            <span id="kitchen-mode-label">Mode: Millet Focus (Shree Anna)</span>
+          </button>
+
+          <button id="btn-reset-kitchen-adj" type="button"
+            class="hidden min-h-[44px] px-4 rounded bg-[#E5E7EB] hover:bg-[#D1D5DB] text-[#111827] text-sm font-semibold border-0 transition-colors">
+            Reset Adjustments
+          </button>
+
+          <button id="btn-print-kitchen" type="button"
+            class="min-h-[44px] px-4 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold border-0 transition-colors">
+            <span data-i18n="btn_print_kitchen">Print Kitchen Sheet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Menu Summary (Flat 3-Column Card) -->
+      <div class="bg-white border border-[#E5E7EB] rounded p-5 space-y-4 print:hidden">
+        <h2 class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="recipe_book_title">DAILY POSHAN MENU SCHEDULE</h2>
+        <div id="digital-recipe-book-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- Borderless Ration Indent Table -->
+      <div class="bg-white border border-[#E5E7EB] rounded overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+          <h2 class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="ingredient_cards_title">
+            DAILY KITCHEN RATION INDENT TABLE
+          </h2>
+          <span class="text-[12px] font-semibold text-[#166534] bg-[#DCFCE7] px-2.5 py-1 rounded uppercase tracking-[0.5px]" data-i18n="live_calc_badge">LIVE CALCULATION</span>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-left">
+            <thead>
+              <tr class="bg-[#FAFAFA] text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]">
+                <th class="py-3.5 px-4 border-0">INGREDIENT</th>
+                <th class="py-3.5 px-4 border-0">STANDARD FORMULA</th>
+                <th class="py-3.5 px-4 border-0">EXTRA FORMULA</th>
+                <th class="py-3.5 px-4 border-0">STANDARD QTY</th>
+                <th class="py-3.5 px-4 border-0">EXTRA QTY</th>
+                <th class="py-3.5 px-4 border-0">TOTAL QUANTITY</th>
+                <th class="py-3.5 px-4 border-0 print:hidden">ADJUST</th>
+              </tr>
+            </thead>
+            <tbody id="kitchen-table-body" class="text-sm text-[#111827] tabular-nums">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Print Signatures -->
+      <div class="hidden print:grid grid-cols-3 gap-6 mt-12 pt-4 border-t border-[#D1D5DB] text-center text-xs text-[#111827]">
+        <div><strong>Sunita Devi</strong><br>Anganwadi Worker (Center #104)</div>
+        <div><strong>Kamla Bai</strong><br>Sahayika / Kitchen Helper</div>
+        <div><strong>Meenakshi Patil</strong><br>Sector Supervisor / CDPO</div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- MODULE C: PARENT GUIDANCE HUB (MINIMAL MOBILE VIEW)                       -->
+    <!-- ========================================================================= -->
+    <section id="parent-view" class="tab-view hidden print:hidden" aria-label="Parent Guidance Hub">
+      <div class="max-w-xl mx-auto space-y-4">
+
+        <!-- Alert Card -->
+        <div id="mother-guidance-banner" class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#DC2626] rounded p-5 space-y-1.5">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#991B1B]" data-i18n="mother_alert_title">MOTHER NUTRITION ALERT</span>
+          <p id="mother-guidance-text" class="text-sm text-[#111827] leading-relaxed">
+            Special supplementary care active for Kavita Sharma and Pooja Verma.
+          </p>
+        </div>
+
+        <!-- Audio Guidance Card -->
+        <div class="bg-white border border-[#E5E7EB] rounded p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="parent_hub_title">HOME CARE AUDIO GUIDANCE</span>
+            <span id="audio-status-pill" class="px-2.5 py-1 rounded bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold uppercase tracking-[0.5px]">
+              <span id="audio-status-text">READY</span>
+            </span>
+          </div>
+
+          <button id="btn-voice-first-nav" type="button"
+            class="w-full min-h-[44px] px-4 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold border-0 transition-colors">
+            <span data-i18n="btn_voice_first">Play Voice Guidance (Full Script)</span>
+          </button>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-audio-play" type="button"
+              class="min-h-[44px] rounded bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold border-0 transition-colors">
+              <span data-i18n="audio_play">Play</span>
+            </button>
+            <button id="btn-audio-pause" type="button"
+              class="min-h-[44px] rounded bg-[#E5E7EB] hover:bg-[#D1D5DB] text-[#111827] text-sm font-semibold border-0 transition-colors">
+              <span data-i18n="audio_pause">Pause</span>
+            </button>
+            <button id="btn-audio-stop" type="button"
+              class="min-h-[44px] rounded bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold border-0 transition-colors">
+              <span data-i18n="audio_stop">Stop</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Minimal Underline Recipe Switcher -->
+        <div class="bg-white border border-[#E5E7EB] rounded px-4">
+          <div class="flex items-center gap-6 overflow-x-auto" role="tablist">
+            <button type="button" data-recipe="laddu" onclick="selectParentRecipe('laddu')"
+              class="parent-recipe-tab min-h-[44px] shrink-0 py-3 text-sm font-semibold border-b-2 border-[#1D4ED8] text-[#111827]">
+              Ragi Laddu
+            </button>
+            <button type="button" data-recipe="jowar" onclick="selectParentRecipe('jowar')"
+              class="parent-recipe-tab min-h-[44px] shrink-0 py-3 text-sm font-medium border-b-2 border-transparent text-[#6B7280] hover:text-[#111827]">
+              Jowar Porridge
+            </button>
+            <button type="button" data-recipe="cheela" onclick="selectParentRecipe('cheela')"
+              class="parent-recipe-tab min-h-[44px] shrink-0 py-3 text-sm font-medium border-b-2 border-transparent text-[#6B7280] hover:text-[#111827]">
+              Moong-Palak Cheela
+            </button>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Recipe Card -->
+        <div id="parent-step-card" class="bg-white border border-[#E5E7EB] rounded p-5 space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Spoken Script Card -->
+        <div class="bg-white border border-[#E5E7EB] rounded p-5 space-y-2">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="script_label">AUDIO TRANSCRIPT</span>
+          <p id="audio-script-text" class="text-sm text-[#111827] leading-relaxed bg-[#FAFAFA] p-3 rounded"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- MODULE D: SUPERVISOR DISTRICT REPORT (FLAT DONUT / PIE CHARTS & TABLES)   -->
+    <!-- ========================================================================= -->
+    <section id="supervisor-view" class="tab-view hidden space-y-6 print:hidden" aria-label="District Report">
+
+      <!-- Report Header -->
+      <div class="bg-white border border-[#E5E7EB] rounded p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="sup_badge">CDPO SUPERVISORY REPORT</span>
+          <h2 class="text-lg font-bold text-[#111827] mt-1" data-i18n="sup_title">Subhash Nagar Center #104 — Monthly Nutrition Review</h2>
+          <p class="text-xs text-[#6B7280] mt-1">Officer: Smt. Meenakshi Patil (CDPO) &bull; Worker: Sunita Devi &bull; Cycle: Nov 2026</p>
+        </div>
+
+        <button id="btn-export-csv" type="button"
+          class="min-h-[44px] px-4 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold border-0 shrink-0 transition-colors">
+          <span data-i18n="btn_export_csv">Export CSV</span>
+        </button>
+      </div>
+
+      <!-- 4-Column Metric Grid (2x2 on mobile) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#3B82F6] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="sup_kpi_total">TOTAL ASSESSED</span>
+          <div class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="sup-kpi-total">4</div>
+          <span class="text-[12px] text-[#6B7280] tabular-nums">100% Enrolled</span>
+        </div>
+
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#16A34A] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="sup_kpi_green">NORMAL</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="sup-kpi-green-count">2</span>
+            <span class="text-sm font-bold tabular-nums text-[#16A34A]" id="sup-kpi-green-pct">50%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]">Healthy range</span>
+        </div>
+
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#EAB308] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="sup_kpi_yellow">MAM (MODERATE)</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="sup-kpi-yellow-count">1</span>
+            <span class="text-sm font-bold tabular-nums text-[#CA8A04]" id="sup-kpi-yellow-pct">25%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]">Supplementary feeding</span>
+        </div>
+
+        <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#DC2626] rounded p-5 h-[132px] flex flex-col justify-between">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]" data-i18n="sup_kpi_red">SAM (SEVERE)</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[48px] leading-none font-bold tabular-nums text-[#111827]" id="sup-kpi-red-count">1</span>
+            <span class="text-sm font-bold tabular-nums text-[#DC2626]" id="sup-kpi-red-pct">25%</span>
+          </div>
+          <span class="text-[12px] text-[#6B7280]">PHC referral alert</span>
+        </div>
+      </div>
+
+      <!-- Simple Flat-Color Donut & Pie Charts with Horizontal Bottom Legends -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-[#E5E7EB] rounded p-5">
+          <span class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-4">NUTRITION STATUS DISTRIBUTION (DONUT)</span>
+          <div class="relative h-64">
+            <canvas id="distributionDoughnutChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white border border-[#E5E7EB] rounded p-5">
+          <span class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-4">INTERVENTION TIER BREAKDOWN (PIE)</span>
+          <div class="relative h-64">
+            <canvas id="riskPieChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAM Borderless Striped Table -->
+      <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#DC2626] rounded overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#991B1B]" data-i18n="sam_alert_title">
+            SEVERE ACUTE MALNUTRITION (SAM) — IMMEDIATE FOLLOW-UP
+          </span>
+          <span class="px-2.5 py-1 rounded bg-[#FEE2E2] text-[#991B1B] text-[11px] font-semibold uppercase tracking-[0.5px]">PRIORITY</span>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <table class="w-full min-w-[740px] border-collapse text-left">
+            <thead>
+              <tr class="bg-[#FAFAFA] text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]">
+                <th class="py-3.5 px-4 border-0">ID</th>
+                <th class="py-3.5 px-4 border-0">CHILD</th>
+                <th class="py-3.5 px-4 border-0">AGE / WEIGHT</th>
+                <th class="py-3.5 px-4 border-0">Z-SCORE</th>
+                <th class="py-3.5 px-4 border-0">GUARDIAN / CONTACT</th>
+                <th class="py-3.5 px-4 border-0">MANDATED ACTION</th>
+                <th class="py-3.5 px-4 border-0 text-right">DISPATCH</th>
+              </tr>
+            </thead>
+            <tbody id="red-children-table-body" class="text-sm text-[#111827] tabular-nums">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MAM Borderless Striped Table -->
+      <div class="bg-white border border-[#E5E7EB] border-l-4 border-l-[#EAB308] rounded overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
+          <span class="text-[12px] font-semibold uppercase tracking-[0.5px] text-[#854D0E]" data-i18n="mam_roster_title">
+            MODERATE ACUTE MALNUTRITION (MAM) — SURVEILLANCE ROSTER
+          </span>
+          <span class="px-2.5 py-1 rounded bg-[#FEF9C3] text-[#854D0E] text-[11px] font-semibold uppercase tracking-[0.5px]">SUPPLEMENTARY</span>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <table class="w-full min-w-[680px] border-collapse text-left">
+            <thead>
+              <tr class="bg-[#FAFAFA] text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280]">
+                <th class="py-3.5 px-4 border-0">ID</th>
+                <th class="py-3.5 px-4 border-0">CHILD</th>
+                <th class="py-3.5 px-4 border-0">AGE / GENDER</th>
+                <th class="py-3.5 px-4 border-0">WEIGHT</th>
+                <th class="py-3.5 px-4 border-0">GUARDIAN / CONTACT</th>
+                <th class="py-3.5 px-4 border-0">ACTION PLAN</th>
+              </tr>
+            </thead>
+            <tbody id="yellow-children-table-body" class="text-sm text-[#111827] tabular-nums">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Minimal Flat Modal: Add / Edit Child -->
+  <div id="child-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#111827]/50 p-4 overflow-y-auto"
+    role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-2xl bg-white border border-[#E5E7EB] rounded my-auto overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-[#111827]">Record Child Growth Assessment</h3>
+        <button type="button" id="modal-close-btn"
+          class="min-h-[44px] min-w-[44px] rounded bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111827] text-lg font-bold border-0">
+          &times;
+        </button>
+      </div>
+
+      <form id="child-form" class="p-6 space-y-4">
+        <input type="hidden" id="form-edit-id" value="">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-child-id">CHILD ID *</label>
+            <input type="text" id="form-child-id"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827] tabular-nums disabled:bg-[#F3F4F6]"
+              placeholder="AW-05" required>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-name">FULL NAME *</label>
+            <input type="text" id="form-name"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827]"
+              placeholder="Priyansh" required>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-age">AGE (MONTHS, 12–60) *</label>
+            <input type="number" id="form-age" min="12" max="60" value="36"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827] tabular-nums" required>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-gender">GENDER *</label>
+            <select id="form-gender"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827]" required>
+              <option value="Boy">Boy</option>
+              <option value="Girl">Girl</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-weight">WEIGHT (KG) *</label>
+            <input type="number" id="form-weight" step="0.1" min="4" max="30"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827] tabular-nums" required>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-height">HEIGHT (CM) *</label>
+            <input type="number" id="form-height" step="0.5" min="60" max="130"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm font-medium text-[#111827] tabular-nums" required>
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-mother">MOTHER / GUARDIAN</label>
+            <input type="text" id="form-mother"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm text-[#111827]" placeholder="Sharda Devi">
+          </div>
+          <div>
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-contact">MOBILE NUMBER</label>
+            <input type="text" id="form-contact"
+              class="w-full min-h-[44px] px-3 rounded border border-[#D1D5DB] text-sm text-[#111827] tabular-nums" placeholder="+91 98765 00000">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[12px] font-semibold uppercase tracking-[0.5px] text-[#6B7280] mb-1" for="form-notes">OBSERVATIONS</label>
+            <textarea id="form-notes" rows="2"
+              class="w-full px-3 py-2 rounded border border-[#D1D5DB] text-sm text-[#111827]" placeholder="Dietary notes..."></textarea>
+          </div>
+        </div>
+
+        <!-- Live WHO Prediction Preview -->
+        <div class="rounded bg-[#FAFAFA] border border-[#E5E7EB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span id="preview-badge" class="inline-block px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-[0.5px] bg-[#DCFCE7] text-[#166534]">NORMAL</span>
+            <p id="preview-action" class="text-xs text-[#111827] mt-1.5">Standard daily Anganwadi meal</p>
+          </div>
+          <span id="preview-thresholds" class="text-xs text-[#6B7280] tabular-nums sm:text-right"></span>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E7EB]">
+          <button type="button" id="modal-cancel-btn"
+            class="min-h-[44px] px-4 rounded bg-[#E5E7EB] hover:bg-[#D1D5DB] text-[#111827] text-sm font-semibold border-0">
+            Cancel
+          </button>
+          <button type="submit" id="modal-save-btn"
+            class="min-h-[44px] px-5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold border-0">
+            Save Assessment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none" aria-live="polite"></div>
+
+  <!-- Minimal Footer -->
+  <footer class="bg-white border-t border-[#E5E7EB] py-4 px-4 sm:px-6 lg:px-8 mt-auto print:hidden">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#6B7280]">
+      <span>Poshan Tracker Portal &bull; Ministry of Women &amp; Child Development</span>
+      <span>WHO Child Growth Standards (2006) &bull; Center #104</span>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
